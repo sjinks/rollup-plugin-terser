@@ -37,7 +37,7 @@ void test('minify', async () => {
 void test('minify via terser options', async () => {
     const bundle = await rollup({
         input: 'test/fixtures/empty.js',
-        plugins: [terser({ output: { comments: 'all' } })],
+        plugins: [terser({ format: { comments: 'all' } })],
     });
 
     const result = await bundle.generate({
@@ -285,7 +285,7 @@ void test('allow classic function definitions passing to worker', async () => {
         plugins: [
             terser({
                 mangle: { properties: { regex: /^_/u } },
-                output: {
+                format: {
                     comments: function (node, comment) {
                         if (comment.type === 'comment2') {
                             // multiline comment
@@ -311,7 +311,7 @@ void test('allow method shorthand definitions passing to worker', async () => {
         plugins: [
             terser({
                 mangle: { properties: { regex: /^_/u } },
-                output: {
+                format: {
                     comments(node, comment) {
                         if (comment.type === 'comment2') {
                             // multiline comment
@@ -337,7 +337,7 @@ void test('allow arrow function definitions passing to worker', async () => {
         plugins: [
             terser({
                 mangle: { properties: { regex: /^_/u } },
-                output: {
+                format: {
                     comments: (node, comment) => {
                         if (comment.type === 'comment2') {
                             // multiline comment
