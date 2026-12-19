@@ -38,12 +38,12 @@
     "@myrotvorets/eslint-config-myrotvorets-ts": "^4.0.0",
     "@types/babel__code-frame": "^7.0.3",
     "@types/node": "^26.6.6",
-    "rollup": "^4.0.0",
+    "rollup": "^5.0.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
-    "rollup": "^2.0.0 || ^3.0.0 || ^4.0.0"
+    "rollup": "^5.0.0"
   },
   "dependencies": {
     "@babel/code-frame": "^7.18.6 || ^8.0.0",
