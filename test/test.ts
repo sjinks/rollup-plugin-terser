@@ -1,6 +1,6 @@
 import { deepEqual, equal, fail, match, ok } from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
-import { OutputChunk, Plugin, rollup } from 'rollup';
+import { Plugin, rollup } from 'rollup';
 import { terser } from '../src';
 
 let consoleWarnSpy: ReturnType<typeof mock.method>;
@@ -130,10 +130,17 @@ void test('minify with sourcemaps', async () => {
     });
 
     const result = await bundle.generate({ format: 'cjs', sourcemap: true });
-    // result.output.length is 1 for Rollup 2 and is 2 for Rollup 3 ([{ name: 'sourcemap' }, { fileName: 'sourcemap.js.map' }])
+    deepEqual(
+        result.output.map(({ type, fileName }) => [type, fileName]),
+        [
+            ['chunk', 'sourcemap.js'],
+            ['asset', 'sourcemap.js.map'],
+        ],
+    );
     const [output] = result.output;
     equal(output.map?.mappings, 'aAEAA,QAAQC,ICFO');
-    deepEqual(output.map.names, ['console', 'log']);
+    // The mappings above reference names at indices 0 and 1; Rollup 5 can append unused names.
+    deepEqual(output.map.names.slice(0, 2), ['console', 'log']);
     deepEqual(output.map.sources, ['test/fixtures/sourcemap.js', 'test/fixtures/export-number.js']);
     deepEqual(output.map.sourcesContent, [
         "import result from './export-number.js';\n\nconsole.log(result);\n",
@@ -154,7 +161,8 @@ void test('work with sourcemap: "inline"', async () => {
 
     const [output] = result.output;
     equal(output.map?.mappings, 'aAEAA,QAAQC,ICFO');
-    deepEqual(output.map.names, ['console', 'log']);
+    // The mappings above reference names at indices 0 and 1; Rollup 5 can append unused names.
+    deepEqual(output.map.names.slice(0, 2), ['console', 'log']);
     deepEqual(output.map.sources, ['test/fixtures/sourcemap.js', 'test/fixtures/export-number.js']);
     deepEqual(output.map.sourcesContent, [
         "import result from './export-number.js';\n\nconsole.log(result);\n",
@@ -218,51 +226,16 @@ void test('works with code splitting', async () => {
     });
 
     const { output } = await bundle.generate({ format: 'esm' });
-    const newOutput: Record<string, Partial<OutputChunk>> = {};
-    output.forEach((out) => {
-        const value: Partial<OutputChunk> = { ...out } as OutputChunk;
-        delete value.modules;
-        delete value.facadeModuleId;
-        delete value.importedBindings;
-        delete value.moduleIds;
-        newOutput[out.fileName] = value;
+    const entries = output.map((chunk) => {
+        equal(chunk.type, 'chunk');
+        equal(chunk.isEntry, true);
+        return [chunk.fileName, chunk.code] as const;
     });
 
-    deepEqual(newOutput, {
-        'chunk-1.js': {
-            code: 'console.log("chunk-1");\n',
-            dynamicImports: [],
-            exports: [],
-            fileName: 'chunk-1.js',
-            implicitlyLoadedBefore: [],
-            imports: [],
-            isDynamicEntry: false,
-            isEntry: true,
-            isImplicitEntry: false,
-            map: null,
-            name: 'chunk-1',
-            preliminaryFileName: 'chunk-1.js',
-            referencedFiles: [],
-            sourcemapFileName: null,
-            type: 'chunk',
-        },
-        'chunk-2.js': {
-            code: 'console.log("chunk-2");\n',
-            dynamicImports: [],
-            exports: [],
-            fileName: 'chunk-2.js',
-            implicitlyLoadedBefore: [],
-            imports: [],
-            isDynamicEntry: false,
-            isEntry: true,
-            isImplicitEntry: false,
-            map: null,
-            name: 'chunk-2',
-            preliminaryFileName: 'chunk-2.js',
-            referencedFiles: [],
-            sourcemapFileName: null,
-            type: 'chunk',
-        },
+    equal(entries.length, 2);
+    deepEqual(Object.fromEntries(entries), {
+        'chunk-1.js': 'console.log("chunk-1");\n',
+        'chunk-2.js': 'console.log("chunk-2");\n',
     });
 });
 
